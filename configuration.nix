@@ -153,7 +153,7 @@
     nodejs_24
     pnpm_10
     rsync
-    mongodb-tools # mongodump/mongorestore for `just backup` (server pkg omits them)
+    mongodb-tools # mongorestore for backups (server pkg omits the tools)
   ];
 
   system.stateVersion = "25.11";

@@ -28,6 +28,20 @@
     yt0lF8u5CmD0ZKH5x8qrxx5oC9+M/kDqSoLwG8Bwl28mpG0TrzSo8J/m2Lnw
     -----END CERTIFICATE-----
   '';
+
+  backupDb = pkgs.writeShellScriptBin "backup-machineplay-db" ''
+    set -euo pipefail
+    set -a; . /etc/machineplay/backend.env; set +a
+    dir=/var/backups/machineplay
+    mkdir -p "$dir"
+    out="$dir/$MONGO_DB-$(date +%F-%H%M%S).archive.gz"
+    # The .part name keeps a failed dump out of the rotation.
+    ${pkgs.mongodb-tools}/bin/mongodump --uri="$MONGO_URL/$MONGO_DB" \
+      --archive="$out.part" --gzip --quiet
+    mv "$out.part" "$out"
+    ls -1 "$dir"/*.archive.gz | sort -r | tail -n +3 | xargs -r rm -v --
+    echo "Backed up to $out"
+  '';
 in {
   # Pulls are public; pushes need a token from the backend's /registry/token.
   # The local runner pulls from 127.0.0.1:5000, which docker allows over HTTP.
@@ -145,13 +159,29 @@ in {
   environment.systemPackages = with pkgs; [
     fastchess
 
+    backupDb
+
     (writeShellScriptBin "deploy-machineplay-backend" ''
-      set -e
+      set -euo pipefail
       # The backend editable-installs ../machineplay; they move together.
       cd /root/machineplay
       git pull
       cd /root/backend
       git pull
+      set -a; . /etc/machineplay/backend.env; set +a
+      migrate() { ${pkgs.uv}/bin/uv run --locked python -m app.migrate "$@"; }
+      pending=$(migrate --pending)
+      if [ -n "$pending" ]; then
+        echo "Pending migrations:"
+        echo "$pending"
+        # Stopped so no code, old or new, reads half-migrated documents.
+        systemctl stop machineplay
+        ${backupDb}/bin/backup-machineplay-db
+        if ! migrate; then
+          echo "Migration failed; machineplay stays stopped. See backend/migrations/README.md." >&2
+          exit 1
+        fi
+      fi
       systemctl restart machineplay
       echo "Backend deployed successfully"
     '')
