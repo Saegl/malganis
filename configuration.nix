@@ -103,23 +103,6 @@
     # and the /stream/* SSE endpoints (text/event-stream) are both absent from
     # the preset's type list, so they go out untouched.
     recommendedGzipSettings = true;
-
-    virtualHosts."frostmourne.saegl.me" = {
-      enableACME = true;
-      forceSSL = true;
-      locations."/".proxyPass = "http://127.0.0.1:8005";
-    };
-    virtualHosts."preview.saegl.me" = {
-      enableACME = true;
-      forceSSL = true;
-      locations."/".proxyPass = "http://127.0.0.1:7777";
-    };
-    virtualHosts."dev.saegl.me" = {
-      enableACME = true;
-      forceSSL = true;
-      locations."/".return = ''200 "dev.saegl.me is alive\n"'';
-      extraConfig = ''default_type text/plain;'';
-    };
   };
 
   services.openssh = {
