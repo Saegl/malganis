@@ -6,28 +6,15 @@ deploy:
 deploy-boot:
     nixos-rebuild boot --target-host root@saegl.me --flake .#malganis
 
-# Push every secret. On a fresh machine run it BEFORE the first deploy: beszel-hub
-# won't start without its SSH key.
-push-secrets: push-machineplay-secrets push-beszel-secrets
-
 # Push gitignored secrets/{backend.env,runner.env,registry-auth.key,.crt} and
 # restart. The cert is also embedded in machineplay.nix.
-push-machineplay-secrets:
+push-secrets:
     ssh root@saegl.me 'mkdir -p /etc/machineplay && chmod 700 /etc/machineplay'
     scp secrets/backend.env root@saegl.me:/etc/machineplay/backend.env
     scp secrets/runner.env root@saegl.me:/etc/machineplay/runner.env
     scp secrets/registry-auth.key root@saegl.me:/etc/machineplay/registry-auth.key
     scp secrets/registry-auth.crt root@saegl.me:/etc/machineplay/registry-auth.crt
     ssh root@saegl.me 'chmod 600 /etc/machineplay/backend.env /etc/machineplay/runner.env /etc/machineplay/registry-auth.key && chmod 644 /etc/machineplay/registry-auth.crt && systemctl restart machineplay machineplay-runner'
-
-# Push gitignored secrets/beszel.env (admin account, first boot only) and
-# beszel-hub.key (public half in beszel.nix), then restart the hub.
-push-beszel-secrets:
-    ssh root@saegl.me 'mkdir -p /etc/beszel && chmod 700 /etc/beszel'
-    scp secrets/beszel.env root@saegl.me:/etc/beszel/hub.env
-    scp secrets/beszel-hub.key root@saegl.me:/etc/beszel/hub.key
-    # `|| true`: on a fresh machine the unit doesn't exist yet.
-    ssh root@saegl.me 'chmod 600 /etc/beszel/hub.env /etc/beszel/hub.key && (systemctl restart beszel-hub || true)'
 
 # Connect with ssh
 ssh:

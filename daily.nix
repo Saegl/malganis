@@ -1,7 +1,7 @@
 # All daily-related configuration: the study site's web service and its two
 # nginx virtual hosts.
 #
-# Like drop it runs as saegl out of their home, but not from a git clone: the
+# It runs as saegl out of their home, but not from a git clone: the
 # daily repo's `just deploy` copies HEAD and a locally built dist/ to
 #   /home/saegl/projects/daily
 # and `just push` / `just pull` move its data/ to and from the laptop. That

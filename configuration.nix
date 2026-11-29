@@ -8,8 +8,6 @@
     ./blog.nix
     ./machineplay.nix
     ./goatcounter.nix
-    ./beszel.nix
-    ./drop.nix
     ./datasets.nix
     ./daily.nix
     # Disabled: the t3 server was the largest consumer on this 1G box - 164M
