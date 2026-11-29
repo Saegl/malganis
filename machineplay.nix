@@ -32,6 +32,7 @@
   backupDb = pkgs.writeShellScriptBin "backup-machineplay-db" ''
     set -euo pipefail
     set -a; . /etc/machineplay/backend.env; set +a
+    umask 077
     dir=/var/backups/machineplay
     mkdir -p "$dir"
     out="$dir/$MONGO_DB-$(date +%F-%H%M%S).archive.gz"
