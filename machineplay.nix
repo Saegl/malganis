@@ -59,7 +59,7 @@ in {
       WorkingDirectory = "/root/backend";
       # "-": starts before the secrets are pushed.
       EnvironmentFile = "-/etc/machineplay/backend.env";
-      ExecStart = "${pkgs.uv}/bin/uv run uvicorn app.main:app --port 8888 --timeout-graceful-shutdown 0";
+      ExecStart = "${pkgs.uv}/bin/uv run --locked uvicorn app.main:app --port 8888 --timeout-graceful-shutdown 0";
       Restart = "always";
       RestartSec = 5;
     };
