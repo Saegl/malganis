@@ -137,6 +137,15 @@ in {
       proxyPass = "http://127.0.0.1:8888";
       proxyWebsockets = true;
     };
+    # Link-preview boards; the backend's Cache-Control says how long.
+    locations."/og/" = {
+      proxyPass = "http://127.0.0.1:8888";
+      extraConfig = ''
+        proxy_cache mp;
+        proxy_cache_lock on;
+        add_header X-Cache $upstream_cache_status always;
+      '';
+    };
   };
 
   # Blobs are large and streamed: no body cap or buffering. The registry builds
@@ -182,6 +191,17 @@ in {
         proxy_cache_lock on;
         proxy_hide_header Cache-Control;
         add_header Cache-Control "no-cache" always;
+        add_header X-Cache $upstream_cache_status always;
+      '';
+    };
+    # The backend builds the sitemap from Mongo; it must be on this host.
+    locations."~ ^/sitemap(-[0-9]+)?\\.xml$" = {
+      proxyPass = "http://127.0.0.1:8888";
+      extraConfig = ''
+        proxy_cache mp;
+        proxy_cache_use_stale error timeout updating http_500 http_502 http_503;
+        proxy_cache_background_update on;
+        proxy_cache_lock on;
         add_header X-Cache $upstream_cache_status always;
       '';
     };
