@@ -137,7 +137,7 @@ in {
   services.nginx.virtualHosts."machineplay.org" = {
     enableACME = true;
     forceSSL = true;
-    root = "/var/www/machineplay/dist";
+    root = "/var/www/machineplay/client";
     locations."/" = {
       tryFiles = "$uri /index.html";
     };
@@ -194,7 +194,7 @@ in {
       pnpm install --frozen-lockfile
       pnpm build
       mkdir -p /var/www/machineplay
-      rsync -a --delete dist/ /var/www/machineplay/dist/
+      rsync -a --delete build/client/ /var/www/machineplay/client/
       echo "Frontend deployed successfully"
     '')
 
