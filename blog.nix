@@ -26,7 +26,7 @@
   # max_size=100m - 100MB max disk usage for cached responses
   # inactive=60m - remove entries not accessed for 60 minutes
   services.nginx.appendHttpConfig = ''
-    proxy_cache_path /var/cache/nginx levels=1:2 keys_zone=blog:10m max_size=100m inactive=60m;
+    proxy_cache_path /var/cache/nginx/blog levels=1:2 keys_zone=blog:10m max_size=100m inactive=60m;
   '';
 
   services.nginx.virtualHosts."saegl.me" = {
@@ -57,7 +57,7 @@
       set -e
       cd /root/blog
       ${git}/bin/git pull
-      rm -rf /var/cache/nginx/*  # Invalidate nginx cache
+      rm -rf /var/cache/nginx/blog/*  # Invalidate nginx cache
       systemctl restart blog
       echo "Blog deployed successfully"
     '')

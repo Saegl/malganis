@@ -1,5 +1,5 @@
-# MachinePlay: registry, backend and runner services, nginx vhosts and deploy
-# scripts. The repos are cloned at /root/{backend,frontend,machineplay}; secrets
+# MachinePlay: registry, backend, runner and web (server rendering) services,
+# nginx vhosts and deploy scripts. The repos are cloned at /root/{backend,frontend,machineplay}; secrets
 # live in /etc/machineplay, pushed by `just push-secrets`.
 {pkgs, ...}: let
   # Public half of /etc/machineplay/registry-auth.key, which signs registry
@@ -103,6 +103,33 @@ in {
     };
   };
 
+  systemd.services.machineplay-web = {
+    description = "Machineplay frontend (React Router server rendering)";
+    after = ["network.target" "machineplay.service"];
+    wantedBy = ["multi-user.target"];
+    path = [pkgs.nodejs_24];
+    environment = {
+      NODE_ENV = "production";
+      HOST = "127.0.0.1";
+      PORT = "3000";
+      API_INTERNAL_URL = "http://127.0.0.1:8888";
+      # ~125 MB RSS under load. V8's default young generation and glibc's
+      # per-thread arenas took it past 210 MB, and MemoryMax would kill that.
+      NODE_OPTIONS = "--max-old-space-size=96 --max-semi-space-size=2";
+      MALLOC_ARENA_MAX = "2";
+    };
+    serviceConfig = {
+      WorkingDirectory = "/root/frontend";
+      ExecStart = "/root/frontend/node_modules/.bin/react-router-serve build/server/index.js";
+      MemoryMax = "192M";
+      # Engine games on the same cores win; nginx serves stale pages meanwhile.
+      CPUWeight = 10;
+      Nice = 10;
+      Restart = "always";
+      RestartSec = 5;
+    };
+  };
+
   services.nginx.virtualHosts."api.machineplay.org" = {
     enableACME = true;
     forceSSL = true;
@@ -134,24 +161,35 @@ in {
     };
   };
 
+  # Renders are anonymous (the session cookie lives on api.machineplay.org), so
+  # one cached copy per URL serves everyone. Loaders set each page's lifetime
+  # with X-Accel-Expires; stale copies are served while Node re-renders or is down.
+  services.nginx.appendHttpConfig = ''
+    proxy_cache_path /var/cache/nginx/mp keys_zone=mp:10m max_size=1g inactive=7d use_temp_path=off;
+  '';
+
   services.nginx.virtualHosts."machineplay.org" = {
     enableACME = true;
     forceSSL = true;
     root = "/var/www/machineplay/client";
     locations."/" = {
-      tryFiles = "$uri /index.html";
+      proxyPass = "http://127.0.0.1:3000";
+      extraConfig = ''
+        proxy_cache mp;
+        proxy_cache_valid 200 404 10s;
+        proxy_cache_use_stale error timeout updating http_500 http_502 http_503;
+        proxy_cache_background_update on;
+        proxy_cache_lock on;
+        proxy_hide_header Cache-Control;
+        add_header Cache-Control "no-cache" always;
+        add_header X-Cache $upstream_cache_status always;
+      '';
     };
     # Vite hashes asset filenames.
     locations."/assets/" = {
       extraConfig = ''
         expires 1y;
         add_header Cache-Control "public, immutable";
-      '';
-    };
-    # Otherwise users get a stale shell after a deploy.
-    locations."= /index.html" = {
-      extraConfig = ''
-        add_header Cache-Control "no-cache";
       '';
     };
   };
@@ -188,13 +226,18 @@ in {
     '')
 
     (writeShellScriptBin "deploy-machineplay-frontend" ''
-      set -e
+      set -euo pipefail
       cd /root/frontend
       git pull
       pnpm install --frozen-lockfile
       pnpm build
+      # No --delete: open tabs and cached pages still load the previous build's
+      # chunks. Each build rewrites its own files, so only old builds' age out.
       mkdir -p /var/www/machineplay
-      rsync -a --delete build/client/ /var/www/machineplay/client/
+      rsync -a build/client/ /var/www/machineplay/client/
+      find /var/www/machineplay/client -type f -mtime +7 -delete
+      systemctl restart machineplay-web
+      rm -rf /var/cache/nginx/mp/*
       echo "Frontend deployed successfully"
     '')
 
