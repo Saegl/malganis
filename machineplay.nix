@@ -171,8 +171,9 @@ in {
   };
 
   # Renders are anonymous (the session cookie lives on api.machineplay.org), so
-  # one cached copy per URL serves everyone. Loaders set each page's lifetime
-  # with X-Accel-Expires; stale copies are served while Node re-renders or is down.
+  # one cached copy per URL serves everyone; a cookie on .machineplay.org would
+  # need proxy_no_cache on it. Loaders set each page's lifetime with
+  # X-Accel-Expires; stale copies are served while Node re-renders or is down.
   services.nginx.appendHttpConfig = ''
     proxy_cache_path /var/cache/nginx/mp keys_zone=mp:10m max_size=1g inactive=7d use_temp_path=off;
   '';
