@@ -106,6 +106,10 @@ in {
       # runner exits and systemd retries.
       EnvironmentFile = "-/etc/machineplay/runner.env";
       ExecStart = "${pkgs.uv}/bin/uv run machineplay runner";
+      # SIGTERM drains the runner: it exits once its games end. Only uv gets it,
+      # and forwards it; fastchess and the engines would die of it.
+      KillMode = "mixed";
+      TimeoutStopSec = "1h";
       Restart = "always";
       RestartSec = 5;
     };
@@ -276,10 +280,9 @@ in {
       set -e
       cd /root/machineplay
       git pull
-      systemctl restart machineplay-runner
-      # The backend imports machineplay.schemas, so it reloads too.
-      systemctl restart machineplay
-      echo "Runner (cli) deployed successfully"
+      # The old runner finishes its games first; `just logs` shows when.
+      systemctl restart --no-block machineplay-runner
+      echo "Runner (cli) deployed: it restarts once its games end"
     '')
   ];
 }

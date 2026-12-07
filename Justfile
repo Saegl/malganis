@@ -14,7 +14,7 @@ push-secrets:
     scp secrets/runner.env root@saegl.me:/etc/machineplay/runner.env
     scp secrets/registry-auth.key root@saegl.me:/etc/machineplay/registry-auth.key
     scp secrets/registry-auth.crt root@saegl.me:/etc/machineplay/registry-auth.crt
-    ssh root@saegl.me 'chmod 600 /etc/machineplay/backend.env /etc/machineplay/runner.env /etc/machineplay/registry-auth.key && chmod 644 /etc/machineplay/registry-auth.crt && systemctl restart machineplay machineplay-runner'
+    ssh root@saegl.me 'chmod 600 /etc/machineplay/backend.env /etc/machineplay/runner.env /etc/machineplay/registry-auth.key && chmod 644 /etc/machineplay/registry-auth.crt && systemctl restart machineplay && systemctl restart --no-block machineplay-runner'
 
 # Connect with ssh
 ssh:
