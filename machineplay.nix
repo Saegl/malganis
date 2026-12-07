@@ -63,9 +63,17 @@ in {
     };
   };
 
+  # systemd holds :8888, so a request made while the backend restarts waits
+  # in the backlog instead of getting a 502.
+  systemd.sockets.machineplay = {
+    wantedBy = ["sockets.target"];
+    listenStreams = ["127.0.0.1:8888"];
+  };
+
   systemd.services.machineplay = {
     description = "Machineplay FastAPI app";
-    after = ["network.target"];
+    requires = ["machineplay.socket"];
+    after = ["network.target" "machineplay.socket"];
     wantedBy = ["multi-user.target"];
     environment = {
       REGISTRY_API_URL = "http://127.0.0.1:5000";
@@ -74,7 +82,7 @@ in {
       WorkingDirectory = "/root/backend";
       # "-": starts before the secrets are pushed.
       EnvironmentFile = "-/etc/machineplay/backend.env";
-      ExecStart = "${pkgs.uv}/bin/uv run --locked uvicorn app.main:app --port 8888 --timeout-graceful-shutdown 0";
+      ExecStart = "${pkgs.uv}/bin/uv run --locked uvicorn app.main:app --fd 3 --timeout-graceful-shutdown 0";
       Restart = "always";
       RestartSec = 5;
     };
@@ -234,14 +242,16 @@ in {
       if [ -n "$pending" ]; then
         echo "Pending migrations:"
         echo "$pending"
-        # Stopped so no code, old or new, reads half-migrated documents.
-        systemctl stop machineplay
+        # Stopped so no code, old or new, reads half-migrated documents; the
+        # socket too, or a request would start the backend again.
+        systemctl stop machineplay.socket machineplay
         ${backupDb}/bin/backup-machineplay-db
         if ! migrate; then
           echo "Migration failed; machineplay stays stopped. See backend/migrations/README.md." >&2
           exit 1
         fi
       fi
+      systemctl start machineplay.socket
       systemctl restart machineplay
       echo "Backend deployed successfully"
     '')
