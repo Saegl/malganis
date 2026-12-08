@@ -75,9 +75,6 @@ in {
     requires = ["machineplay.socket"];
     after = ["network.target" "machineplay.socket"];
     wantedBy = ["multi-user.target"];
-    environment = {
-      REGISTRY_API_URL = "http://127.0.0.1:5000";
-    };
     serviceConfig = {
       WorkingDirectory = "/root/backend";
       # "-": starts before the secrets are pushed.
