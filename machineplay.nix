@@ -263,9 +263,12 @@ in {
     (writeShellScriptBin "deploy-machineplay-frontend" ''
       set -euo pipefail
       cd /root/frontend
+      test -d build.new || { echo "no build.new: run just deploy in frontend/"; exit 1; }
       git pull
-      pnpm install --frozen-lockfile
-      pnpm build
+      # Without the flag pnpm asks before purging dev deps, and fails with no TTY.
+      pnpm install --prod --frozen-lockfile --config.confirmModulesPurge=false
+      rm -rf build
+      mv build.new build
       # No --delete: open tabs and cached pages still load the previous build's
       # chunks. Each build rewrites its own files, so only old builds' age out.
       mkdir -p /var/www/machineplay
