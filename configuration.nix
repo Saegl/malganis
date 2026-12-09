@@ -120,6 +120,13 @@
     # Diagnostics for MongoDB support; the default cap let it reach 500M.
     extraConfig = "setParameter: {diagnosticDataCollectionDirectorySizeMB: 50}";
   };
+  # Two 512M engine containers can exhaust this 1G box; the kernel then picks a
+  # victim by size, swap included, and once picked mongod and left it dead.
+  systemd.services.mongodb.serviceConfig = {
+    OOMScoreAdjust = -900;
+    Restart = "always";
+    RestartSec = 5;
+  };
 
   nixpkgs.config.allowUnfreePredicate = pkg:
     builtins.elem (lib.getName pkg) ["mongodb-ce"];
