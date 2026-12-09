@@ -94,6 +94,9 @@ in {
     environment = {
       BACKEND_URL = "ws://127.0.0.1:8888/ws";
       MACHINEPLAY_REGISTRY = "127.0.0.1:5000";
+      # What the 1 GB box spares beside Mongo, the backend and the web server:
+      # two 512 MB engines once got mongod OOM-killed.
+      ENGINE_MEMORY_MB = "256";
       # The runner logs via print(), block-buffered under systemd otherwise.
       PYTHONUNBUFFERED = "1";
     };
