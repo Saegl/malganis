@@ -91,6 +91,9 @@ in {
     wants = ["machineplay.service"];
     wantedBy = ["multi-user.target"];
     path = [pkgs.fastchess pkgs.docker];
+    # A switch would wait out its drain, with the backend stopped beside it.
+    # It takes the new unit when `machineplay`'s deploy restarts it.
+    restartIfChanged = false;
     environment = {
       BACKEND_URL = "ws://127.0.0.1:8888/ws";
       MACHINEPLAY_REGISTRY = "127.0.0.1:5000";
